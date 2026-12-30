@@ -7,7 +7,7 @@ for(const p of files)checkFile(path.join(base,p))
 assert.equal(routes.length,5)
 for(const [i,r] of routes.entries()){
  assert.equal(r.id,String(i+1).padStart(2,'0'))
- for(const p of [r.path,...r.read]){const [file,section]=p.split('#');checkFile(path.join(base,file));if(section)assert(fs.readFileSync(path.join(base,file),'utf8').includes('## '+section+'\n'),section)}
+ for(const p of [r.path,...r.read]){const [file,section]=p.split('#');checkFile(path.join(base,file));if(section)assert(fs.readFileSync(path.join(base,file),'utf8').split(/\r?\n/).includes('## '+section),section)}
  const doc=fs.readFileSync(path.join(base,r.path),'utf8')
  for(const h of ['## 先核对','## 执行','## 完成条件','## 边界'])assert.ok(doc.includes(h),r.path)
  for(const p of r.read)assert.ok(doc.includes(path.relative(path.dirname(r.path),p).split(path.sep).join('/')),p)
