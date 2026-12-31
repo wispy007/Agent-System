@@ -62,7 +62,7 @@ for(const [task,id,next] of reviewCases){
  assert.deepEqual(x.flows,[id],task)
  if(next)assert.deepEqual(x.nextFlows,[next],task)
  if(id==='04')assert(x.mode.includes('只读'),task)
- if(['01','02','03'].includes(id))assert(x.optional.includes(path.join(base,routes[3].path)),task)
+ if(['01','02','03'].includes(id))assert.equal(x.optional.includes(path.join(base,routes[3].path)),!task.includes('暂不评审'),task)
 }
 const reviewDoc=fs.readFileSync(path.join(base,routes[3].path),'utf8')
 for(const key of ['已定稿','## 三阶段正式评审','待独立评审','独立智能体','日常小调整可自评','原始需求、产品方向及已确认方案','附条件通过','不通过','证据不足','产品负责人本人决定'])assert(reviewDoc.includes(key),key)
@@ -104,7 +104,7 @@ for(const [task,ids,method] of cases){
  if(result.role){
  const extra=task==='需求变更影响分析'?1:0
  if(extra)assert(result.files.some(p=>p.endsWith('03-任务执行规范.md')))
- assert.equal(result.files.length,4+result.flows.length+result.methods.length+extra,task)
+ assert.equal(result.files.length,4+result.flows.length+result.methods.length+extra+(task==='功能详细设计'?1:0),task)
  }
 }
 assert.deepEqual(route(base,'先拆解需求，再分析需求').nextFlows,[])
@@ -315,7 +315,7 @@ assert.equal(files.filter(f=>path.basename(f)==='样例数据准备规范.md').l
 const sharedDesign=shared+'通用交付模板/功能设计方案模板.md'
 const designTemplate=fs.readFileSync(path.join(base,sharedDesign),'utf8')
 for(const h of ['## 第一部分　概要设计','## 第二部分　详细设计','待开发阶段补充'])assert(designTemplate.includes(h),h)
-assert(designText.includes('已定稿')&&designText.includes('方案 D')&&!designText.includes('讨论稿'))
+assert(designText.includes('已定稿')&&designText.includes('重要功能在概要设计时集中确认一次')&&!designText.includes('讨论稿'))
 assert(designText.includes('无需等待详细设计')&&designText.includes('重大变化或偏离已确认方向'))
 const phaseCases=[
  ['编写概要设计','产品经理','02',true],['写产品概要设计','产品经理','02',true],
@@ -355,6 +355,166 @@ const ix=fs.readFileSync(path.join(base,'02-Shared/交互设计规范.md'),'utf8
 assert.equal(ix.match(/^## /gm).length,7)
 for(const term of ['已定稿','跨页','连续任务','认知','误操作','实际运行环境','用户任务走查','复杂场景'])assert(ix.includes(term),term)
 // 同一组任务覆盖只读、跨阶段顺序、共享方法、非当前阶段的加载边界。
+const devAnalysis=path.join(base,'01-Roles/Developer/Workflows/01-需求理解与工程分析.md')
+const developerCases=[
+ ['需求理解与工程分析','开发者','files'],
+ ['只讨论工程分析，不改代码','开发者','files'],
+ ['分析现有工程，再实现功能','开发者','files'],
+ ['修复登录故障','开发者','optional'],
+ ['写详细设计','开发者','optional'],
+ ['只分析需求，不做工程分析','产品经理',''],
+ ['需求变更影响分析','产品经理',''],
+ ['作为产品经理，讨论工程分析','产品经理',''],
+ ['评审原型','产品经理','']
+]
+for(const [task,role,expected] of developerCases){
+ const x=route(base,task)
+ assert.equal(x.role,role,task)
+ for(const list of ['files','optional'])assert.equal(x[list].includes(devAnalysis),expected===list,task)
+ if(expected==='files')assert(x.mode.includes('只读')&&x.flows.length===0,task)
+}
+checkFile(devAnalysis)
+const engineeringHandoff=route(base,'先做需求分析，再做工程分析')
+assert.deepEqual(engineeringHandoff.stages,['产品经理','开发者'])
+assert.deepEqual(engineeringHandoff.flows,['01'])
+assert(![...engineeringHandoff.files,...engineeringHandoff.optional].includes(devAnalysis))
+const devDesign=path.join(base,'01-Roles/Developer/Workflows/02-技术方案与详细设计.md')
+const technicalCases=[
+ ['技术方案与详细设计','开发者','files','不自动编码'],
+ ['技术选型','开发者','files','不自动编码'],
+ ['评审详细设计','开发者','files','只读'],
+ ['只讨论技术架构','开发者','files','只读'],
+ ['独立技术评审','开发者','files','只读'],
+ ['只做工程分析，再写详细设计','开发者','','只读'],
+ ['开发一个登录功能','开发者','optional',''],
+ ['按已确认方案实现原型','开发者','',''],
+ ['产品方案设计','产品经理','',''],
+ ['先写概要设计，再做技术选型','产品经理','',''],
+ ['只做概要设计，不做详细设计','产品经理','','']
+]
+for(const [task,role,list,mode] of technicalCases){
+ const x=route(base,task)
+ assert.equal(x.role,role,task)
+ for(const k of ['files','optional'])assert.equal(x[k].includes(devDesign),list===k,task)
+ if(mode)assert(x.mode.includes(mode),task)
+ if(list==='files')assert(x.optional.includes(path.join(base,sharedDesign)),task)
+}
+assert.deepEqual(route(base,'先写概要设计，再做技术选型').stages,['产品经理','开发者'])
+const devSpec=fs.readFileSync(devDesign,'utf8')
+for(const [level,independent] of [['L1',false],['L2',false],['L3',true],['L4',true]]){
+ const row=devSpec.split(/\r?\n/).find(s=>s.startsWith('| '+level+' '))
+ assert(row&&row.includes('自审')&&row.includes('独立技术评审')===independent,level)
+}
+const devCoding=path.join(base,'01-Roles/Developer/Workflows/03-编码实现.md')
+const codingCases=[
+ ['编码实现','files'],['按定稿实现筛选','files'],['开发一个登录功能','files'],
+ ['修复登录故障','files'],['按已确认方案实现原型','optional'],['做原型','optional'],
+ ['代码评审，先别改',''],['只读诊断报错',''],['写详细设计',''],
+ ['只分析故障，不改代码',''],['先做工程分析，再实现功能',''],
+ ['先分析需求，再写代码',''],['只讨论产品方案，别开发',''],
+ ['跑单元测试',''],['调试代码','']
+]
+for(const [task,list] of codingCases){
+ const x=route(base,task)
+ for(const k of ['files','optional'])assert.equal(x[k].includes(devCoding),k===list,task)
+ if(list)assert.equal(x.role,'开发者',task)
+ if(list==='optional')assert(x.optional.some(p=>p.endsWith('原型实现规范.md')),task)
+}
+checkFile(devCoding)
+const devVerification=path.join(base,'01-Roles/Developer/Workflows/04-测试验证.md')
+const verificationCases=[
+ ['测试验证','开发者','files'],['执行独立测试','开发者','files'],
+ ['跑单元测试','开发者','files'],['回归测试','开发者','files'],
+ ['给本次版本生成测试报告','开发者','files'],['做接口测试','开发者','files'],
+ ['只讨论测试验证','开发者','files'],['跑测试，不改代码','开发者','files'],
+ ['修复登录故障','开发者','optional'],['开发接口并写单元测试','开发者','optional'],
+ ['按定稿改原型代码并跑测试','开发者',''],['验收原型','产品经理',''],
+ ['写验收标准','产品经理',''],['评审代码','开发者',''],
+ ['只做工程分析，不跑测试','开发者',''],['先分析需求，再做测试验证','产品经理','']
+]
+for(const [task,role,list] of verificationCases){
+ const x=route(base,task)
+ assert.equal(x.role,role,task)
+ for(const key of ['files','optional'])assert.equal(x[key].includes(devVerification),list===key,task)
+}
+assert.deepEqual(route(base,'先分析需求，再做测试验证').stages,['产品经理','开发者'])
+assert(route(base,'执行独立测试').files.some(p=>p.endsWith('04-多智能体协作规范.md')))
+assert(route(base,'只讨论测试验证').mode.includes('只读'))
+const verificationDoc=fs.readFileSync(devVerification,'utf8')
+for(const level of ['L1','L2','L3','L4']){
+ const row=verificationDoc.split(/\r?\n/).find(s=>s.startsWith('| '+level+' '))
+ assert(row&&row.includes('自测')&&row.includes('独立测试')===(level!=='L1'),level)
+}
+for(const term of ['未验证','待独立测试','独立复验','实际验证证据','正式测试报告'])assert(verificationDoc.includes(term),term)
+const devReview=path.join(base,'01-Roles/Developer/Workflows/05-代码评审.md')
+const codeReviewCases=[
+ '代码评审','评审这次修改的代码','独立代码评审','代码审查','Code Review',
+ '审查测试用例的代码','评审 PR #23','PR review','复核代码','评审原型代码'
+]
+for(const task of codeReviewCases){
+ const x=route(base,task)
+ assert.equal(x.role,'开发者',task)
+ assert(x.mode.includes('只读')&&x.files.includes(devReview),task)
+ assert(x.files.some(p=>p.endsWith('评审与反馈规范.md')),task)
+ assert(!x.files.some(p=>/03-编码实现|04-测试验证/.test(p)),task)
+}
+const otherReviewCases=[
+ ['技术评审','开发者'],['评审技术方案','开发者'],['独立测试','开发者'],
+ ['产品评审','产品经理'],['评审 PRD','产品经理'],['评审原型','产品经理'],
+ ['先做需求分析，再评审代码','产品经理'],['修复接口，不做代码评审','开发者'],
+ ['先跑测试，再做代码评审','开发者'],['先做代码影响分析','开发者']
+]
+for(const [task,role] of otherReviewCases){
+ const x=route(base,task)
+ assert.equal(x.role,role,task)
+ assert(!x.files.includes(devReview)&&!x.optional.includes(devReview),task)
+}
+assert.deepEqual(route(base,'先做需求分析，再评审代码').stages,['产品经理','开发者'])
+assert(route(base,'独立代码评审').files.some(p=>p.endsWith('04-多智能体协作规范.md')))
+const reviewText=fs.readFileSync(devReview,'utf8')
+for(const level of ['L1','L2','L3','L4']){
+ const row=reviewText.split(/\r?\n/).find(s=>s.startsWith('| '+level+' '))
+ assert(row&&row.includes('自审')&&row.includes('独立评审')===(level!=='L1'),level)
+}
+const devDelivery=path.join(base,'01-Roles/Developer/Workflows/06-交付与版本管理.md')
+const deliveryCases=[
+ '交付与版本管理','本地提交但不推送','提交本次修改','推送代码到远程仓库','合并分支',
+ '部署到测试环境','发布到生产环境','生成版本变更记录','仅出回退方案，不部署',
+ '只写发布说明','只检查 Git 状态','交付版本','git push','发布新版本','版本回滚'
+]
+for(const task of deliveryCases){
+ const x=route(base,task)
+ assert.equal(x.role,'开发者',task)
+ assert.deepEqual(x.files.filter(f=>f.includes('Workflows')),[devDelivery],task)
+ assert(!x.uiDesign&&!x.missing.length,task)
+}
+assert(route(base,'只检查 Git 状态').mode.includes('只读'))
+assert(route(base,'只写发布说明').mode.includes('不自动提交'))
+assert(route(base,'仅出回退方案，不部署').mode.includes('不自动提交'))
+const deliveryBoundaries=[
+ ['交付原型','产品经理','03'],['设计定稿','产品经理','05'],['只写 PRD，不提交代码','产品经理','05'],
+ ['先做需求分析，再部署到测试环境','产品经理/开发者','01'],['修复后验收原型','开发者/产品经理',''],
+ ['先跑测试，再交付版本','开发者',''],['只讨论产品版本规划','产品经理',''],
+ ['版本管理功能设计','产品经理','02'],['分析需求，不要提交也不要部署','产品经理','01'],
+ ['评审 PRD，不提交代码','产品经理','04'],['先修复代码，再提交代码','开发者',''],
+ ['代码评审，不合并分支','开发者',''],['验收原型，暂不发布版本','产品经理','03']
+]
+for(const [task,roles,id] of deliveryBoundaries){
+ const x=route(base,task)
+ assert.equal(x.stages.join('/'),roles,task)
+ assert.equal(x.flows.join(','),id,task)
+ assert(![...x.files,...x.optional].includes(devDelivery),task)
+}
+assert(route(base,'修复后验收原型').files.includes(devCoding))
+assert(route(base,'独立技术评审').files.some(p=>p.endsWith('04-多智能体协作规范.md')))
+const deliveryDoc=fs.readFileSync(devDelivery,'utf8')
+for(const key of ['已定稿','已实现','已自测','已独立测试','已评审','已提交','已推送','已部署','已交付','明确授权','技术债务','数据恢复','L1','L2','L3','L4'])assert(deliveryDoc.includes(key),key)
+assert(!route(base,'写验收标准，不写代码').mode.includes('只读'))
+assert(route(base,'只写发布说明，不改代码').mode.includes('不自动提交'))
+assert(route(base,'写 PRD，不改文件').mode.includes('只读'))
+const devFlows=[devAnalysis,devDesign,devCoding,devVerification,devReview,devDelivery]
+const devEntry=fs.readFileSync(path.join(base,'01-Roles/Developer/AGENTS.md'),'utf8')
+for(const file of devFlows)assert(devEntry.includes('Workflows/'+path.basename(file)),file)
 const auditCases=[
  ['先做原型，再评审原型','开发者/产品经理','',''],
  ['先做功能设计，再做原型设计','产品经理','02','03'],
@@ -423,4 +583,4 @@ for(const [key,roots] of Object.entries(registry)){
  }
 }
 if(process.argv.includes('--local'))assert.ok(seen.size,'本地映射为空')
-console.log(JSON.stringify({status:'PASS',files:files.length,workflows:routes.length,methods:methods.length,auditCases:auditCases.length,diagramCases:diagramCases.length+1,businessFigureCases:businessFigures.length+3,designModeCases:designModes.length,sampleCases:sampleCases.length,phaseCases:phaseCases.length,prototypeChecks:prototypeChecks.length,reviewCases:reviewCases.length,finalCases:finalCases.length,interactionCases:interactionCases.length,uiCases:uiCases.length,gateCases:gateCases.length,taskCases:cases.length,recognitionCases:recognitionCases.length,explorationCases:exploreCases.length,roleCases:roleCases.length,aiCases:aiChecks.length,common:4,products:Object.keys(registry).length,roots:seen.size,local:process.argv.includes('--local')}))
+console.log(JSON.stringify({status:'PASS',files:files.length,workflows:routes.length,developerWorkflows:devFlows.length,deliveryCases:deliveryCases.length+deliveryBoundaries.length,methods:methods.length,auditCases:auditCases.length,developerCases:developerCases.length,technicalCases:technicalCases.length,codingCases:codingCases.length,verificationCases:verificationCases.length,codeReviewCases:codeReviewCases.length+otherReviewCases.length,diagramCases:diagramCases.length+1,businessFigureCases:businessFigures.length+3,designModeCases:designModes.length,sampleCases:sampleCases.length,phaseCases:phaseCases.length,prototypeChecks:prototypeChecks.length,reviewCases:reviewCases.length,finalCases:finalCases.length,interactionCases:interactionCases.length,uiCases:uiCases.length,gateCases:gateCases.length,taskCases:cases.length,recognitionCases:recognitionCases.length,explorationCases:exploreCases.length,roleCases:roleCases.length,aiCases:aiChecks.length,common:4,products:Object.keys(registry).length,roots:seen.size,local:process.argv.includes('--local')}))
