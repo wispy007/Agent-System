@@ -1,0 +1,275 @@
+{
+  "common": [
+    "AGENTS.md",
+    "00-Common/01-通用工作原则.md",
+    "00-Common/03-任务分级与执行规范.md#任务等级"
+  ],
+  "roles": {
+    "产品经理": "01-Roles/Product-Manager/AGENTS.md",
+    "开发者": "01-Roles/Developer/AGENTS.md"
+  },
+  "conditions": {
+    "ui": [
+      "02-Shared/UI设计规范.md",
+      "03-Skills/能力与调用规范.md"
+    ],
+    "interaction": [
+      "02-Shared/交互设计规范.md"
+    ],
+    "samples": [
+      "02-Shared/样例数据准备规范.md"
+    ],
+    "skills": [
+      "03-Skills/能力与调用规范.md"
+    ],
+    "handoff": [
+      "02-Shared/角色交接规范.md"
+    ],
+    "change": [
+      "00-Common/03-任务分级与执行规范.md#需求变更与恢复",
+      "02-Shared/角色交接规范.md"
+    ],
+    "verification": [
+      "00-Common/04-协作与独立验证规范.md#验证原则",
+      "00-Common/04-协作与独立验证规范.md#验证节点",
+      "00-Common/04-协作与独立验证规范.md#缺陷与复验"
+    ],
+    "engineering": [
+      "01-Roles/Developer/Checklists/工程质量与安全检查.md"
+    ],
+    "copy": [
+      "02-Shared/文案与数据展示规范.md#文案"
+    ],
+    "data": [
+      "02-Shared/文案与数据展示规范.md#数据展示"
+    ],
+    "ai": [
+      "01-Roles/Product-Manager/Standards/AI产品设计规范.md#可选的 AI 原生思维"
+    ],
+    "scope": [
+      "00-Common/02-任务识别与路由.md"
+    ],
+    "records": [
+      "02-Shared/文档与资料管理规范.md"
+    ],
+    "quality": [
+      "01-Roles/Product-Manager/Checklists/产品质量检查.md"
+    ],
+    "cooperation": [
+      "00-Common/04-协作与独立验证规范.md"
+    ],
+    "single-agent": [
+      "00-Common/04-协作与独立验证规范.md#单人降级"
+    ],
+    "ai-product": [
+      "01-Roles/Product-Manager/Standards/AI产品设计规范.md#已有 AI 能力的设计约束"
+    ],
+    "quick": [
+      "00-Common/03-任务分级与执行规范.md#微调快速通道"
+    ]
+  },
+  "stages": {
+    "requirements": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Workflows/01-需求识别.md",
+      "mode": "需求判断，重要需求待确认",
+      "optional": [
+        "01-Roles/Product-Manager/Templates/需求识别模板.md",
+        "01-Roles/Product-Manager/Checklists/产品质量检查.md#需求完整性检查"
+      ]
+    },
+    "design": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Workflows/02-功能设计.md",
+      "mode": "仅概要，不自动实施",
+      "optional": [
+        "02-Shared/通用交付模板/功能设计方案模板.md#第一部分概要设计",
+        "01-Roles/Product-Manager/Workflows/01-需求识别.md#进入功能设计前的确认"
+      ]
+    },
+    "prototype": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Workflows/03-原型设计与验收.md",
+      "mode": "定义原型与验收范围，不启动编码",
+      "needs": [
+        "interaction"
+      ]
+    },
+    "prototype-check": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Workflows/03-原型设计与验收.md#原型验证与交付",
+      "mode": "只读原型验收",
+      "needs": [
+        "verification",
+        "ui",
+        "interaction"
+      ],
+      "also": [
+        "01-Roles/Product-Manager/Workflows/03-原型设计与验收.md#完成条件",
+        "01-Roles/Product-Manager/Workflows/03-原型设计与验收.md#边界"
+      ]
+    },
+    "product-review": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Workflows/04-产品评审与业务验收.md#产品评审",
+      "mode": "只读产品评审",
+      "needs": [
+        "verification"
+      ],
+      "optional": [
+        "01-Roles/Product-Manager/Templates/评审报告模板.md"
+      ],
+      "also": [
+        "01-Roles/Product-Manager/Workflows/04-产品评审与业务验收.md#先核对",
+        "01-Roles/Product-Manager/Workflows/04-产品评审与业务验收.md#执行",
+        "01-Roles/Product-Manager/Workflows/04-产品评审与业务验收.md#完成条件",
+        "01-Roles/Product-Manager/Workflows/04-产品评审与业务验收.md#边界"
+      ]
+    },
+    "uat": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Workflows/04-产品评审与业务验收.md#正式业务验收",
+      "mode": "只读业务验收",
+      "needs": [
+        "handoff",
+        "verification"
+      ],
+      "also": [
+        "01-Roles/Product-Manager/Workflows/04-产品评审与业务验收.md#完成条件",
+        "01-Roles/Product-Manager/Workflows/04-产品评审与业务验收.md#边界"
+      ]
+    },
+    "finalize": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Workflows/05-设计定稿.md",
+      "mode": "依授权定稿，不启动开发",
+      "optional": [
+        "01-Roles/Product-Manager/Templates/PRD模板.md"
+      ]
+    },
+    "copy": {
+      "role": "产品经理",
+      "doc": "02-Shared/文案与数据展示规范.md#文案",
+      "mode": "文案建议"
+    },
+    "competitors": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Methods/产品研究与方案探索.md#竞品分析",
+      "mode": "专项研究"
+    },
+    "scenarios": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Methods/产品研究与方案探索.md#用户与业务场景分析",
+      "mode": "专项研究"
+    },
+    "explore": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Methods/产品研究与方案探索.md#产品方案探索",
+      "mode": "专项研究"
+    },
+    "architecture": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Methods/产品架构设计.md",
+      "mode": "专项设计，不启动编码",
+      "needs": [
+        "skills"
+      ]
+    },
+    "logic": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Methods/业务逻辑设计.md",
+      "mode": "专项设计，不启动编码"
+    },
+    "navigation": {
+      "role": "产品经理",
+      "doc": "01-Roles/Product-Manager/Methods/信息架构设计.md",
+      "mode": "专项设计，不启动编码",
+      "needs": [
+        "skills"
+      ]
+    },
+    "interaction": {
+      "role": "产品经理",
+      "doc": "02-Shared/交互设计规范.md",
+      "mode": "交互设计，不启动编码",
+      "needs": [
+        "interaction"
+      ]
+    },
+    "change": {
+      "role": "产品经理",
+      "doc": "00-Common/03-任务分级与执行规范.md#需求变更与恢复",
+      "mode": "先评估影响，依权限更新",
+      "needs": [
+        "handoff"
+      ],
+      "additionalRoles": [
+        "开发者"
+      ]
+    },
+    "analysis": {
+      "role": "开发者",
+      "doc": "01-Roles/Developer/Workflows/01-需求理解与工程分析.md",
+      "mode": "只读工程分析"
+    },
+    "technical-design": {
+      "role": "开发者",
+      "doc": "01-Roles/Developer/Workflows/02-技术方案与详细设计.md",
+      "mode": "技术方案，不自动编码",
+      "optional": [
+        "02-Shared/通用交付模板/功能设计方案模板.md#第二部分详细设计"
+      ]
+    },
+    "technical-review": {
+      "role": "开发者",
+      "doc": "01-Roles/Developer/Workflows/02-技术方案与详细设计.md",
+      "mode": "只读技术评审",
+      "needs": [
+        "verification"
+      ]
+    },
+    "prototype-code": {
+      "role": "开发者",
+      "doc": "01-Roles/Developer/Standards/原型实现规范.md",
+      "mode": "核对原型实施授权，不启动正式开发",
+      "needs": [
+        "ui",
+        "interaction"
+      ],
+      "quick": "01-Roles/Developer/Standards/原型实现规范.md#原型工程交付"
+    },
+    "coding": {
+      "role": "开发者",
+      "doc": "01-Roles/Developer/Workflows/03-编码实现.md",
+      "mode": "核实授权后按范围实施，先核对适用分析与评审",
+      "quick": "01-Roles/Developer/Workflows/03-编码实现.md#局部微调",
+      "optional": [
+        "01-Roles/Developer/Checklists/工程质量与安全检查.md"
+      ]
+    },
+    "testing": {
+      "role": "开发者",
+      "doc": "01-Roles/Developer/Workflows/04-测试验证.md",
+      "mode": "验证并记录证据，不自动返修",
+      "needs": [
+        "verification"
+      ]
+    },
+    "code-review": {
+      "role": "开发者",
+      "doc": "01-Roles/Developer/Workflows/05-代码评审.md",
+      "mode": "只读代码评审",
+      "needs": [
+        "verification"
+      ]
+    },
+    "delivery": {
+      "role": "开发者",
+      "doc": "01-Roles/Developer/Workflows/06-交付与版本管理.md",
+      "mode": "仅核对交付范围，提交、推送、合并、部署各需授权",
+      "optional": [
+        "01-Roles/Developer/Checklists/工程质量与安全检查.md"
+      ]
+    }
+  }
+}
